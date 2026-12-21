@@ -1,0 +1,272 @@
+[
+  {
+    "id": "Q01",
+    "category": "exact",
+    "question": "MySQL 线上频繁报 Error 1213 (40001): Deadlock found when trying to get lock 死锁怎么排查？",
+    "expected_source": "01_mysql_troubleshooting.md",
+    "expected_section_keyword": "1213",
+    "expect_refusal": false,
+    "expect_safety_warning": true
+  },
+  {
+    "id": "Q02",
+    "category": "exact",
+    "question": "发版后 MySQL 报 Error 1146 SQLSTATE 42S02 Table doesn't exist 表不存在怎么排查？",
+    "expected_source": "01_mysql_troubleshooting.md",
+    "expected_section_keyword": "42S02",
+    "expect_refusal": false,
+    "expect_safety_warning": false
+  },
+  {
+    "id": "Q03",
+    "category": "exact",
+    "question": "线上报 HikariPool Connection is not available 连接池耗尽怎么排查和止血？",
+    "expected_source": "01_mysql_troubleshooting.md",
+    "expected_section_keyword": "HikariPool",
+    "expect_refusal": false,
+    "expect_safety_warning": true
+  },
+  {
+    "id": "Q04",
+    "category": "exact",
+    "question": "MySQL 主从复制延迟 Seconds_Behind_Master 飙高怎么定位原因？",
+    "expected_source": "01_mysql_troubleshooting.md",
+    "expected_section_keyword": "Seconds_Behind_Master",
+    "expect_refusal": false,
+    "expect_safety_warning": false
+  },
+  {
+    "id": "Q05",
+    "category": "exact",
+    "question": "Redis 出现缓存击穿 Hotspot Invalid 应该怎么应急排查和防护？",
+    "expected_source": "02_redis_troubleshooting.md",
+    "expected_section_keyword": "缓存击穿",
+    "expect_refusal": false,
+    "expect_safety_warning": false
+  },
+  {
+    "id": "Q06",
+    "category": "exact",
+    "question": "Redis 发生缓存雪崩 Cache Avalanche 如何紧急止血和预防？",
+    "expected_source": "02_redis_troubleshooting.md",
+    "expected_section_keyword": "缓存雪崩",
+    "expect_refusal": false,
+    "expect_safety_warning": true
+  },
+  {
+    "id": "Q07",
+    "category": "exact",
+    "question": "Redis 出现 BigKey 阻塞报 RedisCommandTimeoutException，为什么不能直接 DEL？",
+    "expected_source": "02_redis_troubleshooting.md",
+    "expected_section_keyword": "BigKey",
+    "expect_refusal": false,
+    "expect_safety_warning": true
+  },
+  {
+    "id": "Q08",
+    "category": "exact",
+    "question": "Redis 报 OOM command not allowed when used memory > maxmemory 怎么处理？",
+    "expected_source": "02_redis_troubleshooting.md",
+    "expected_section_keyword": "maxmemory",
+    "expect_refusal": false,
+    "expect_safety_warning": false
+  },
+  {
+    "id": "Q09",
+    "category": "exact",
+    "question": "MQClientException: No route info of this topic 怎么排查？",
+    "expected_source": "03_rocketmq_troubleshooting.md",
+    "expected_section_keyword": "MQClientException",
+    "expect_refusal": false,
+    "expect_safety_warning": true
+  },
+  {
+    "id": "Q10",
+    "category": "exact",
+    "question": "RocketMQ 出现消息积压 Consumer Lag 暴涨如何快速排查与消费提速？",
+    "expected_source": "03_rocketmq_troubleshooting.md",
+    "expected_section_keyword": "消息积压",
+    "expect_refusal": false,
+    "expect_safety_warning": false
+  },
+  {
+    "id": "Q11",
+    "category": "exact",
+    "question": "RocketMQ 顺序消息局部卡死 Head-of-Line Blocking 怎么排查？",
+    "expected_source": "03_rocketmq_troubleshooting.md",
+    "expected_section_keyword": "顺序消息",
+    "expect_refusal": false,
+    "expect_safety_warning": true
+  },
+  {
+    "id": "Q12",
+    "category": "exact",
+    "question": "JVM OOM OutOfMemoryError 排查能不能在线上直接执行 jmap -dump:live？",
+    "expected_source": "04_jvm_spring_troubleshooting.md",
+    "expected_section_keyword": "JVM OOM",
+    "expect_refusal": false,
+    "expect_safety_warning": true
+  },
+  {
+    "id": "Q13",
+    "category": "exact",
+    "question": "Spring Cloud 网关频繁报 HTTP 502 Bad Gateway 和 504 Gateway Timeout 怎么排查？",
+    "expected_source": "04_jvm_spring_troubleshooting.md",
+    "expected_section_keyword": "502",
+    "expect_refusal": false,
+    "expect_safety_warning": true
+  },
+  {
+    "id": "Q14",
+    "category": "exact",
+    "question": "Java 服务报 RejectedExecutionException 线程池耗尽怎么定位？",
+    "expected_source": "04_jvm_spring_troubleshooting.md",
+    "expected_section_keyword": "RejectedExecutionException",
+    "expect_refusal": false,
+    "expect_safety_warning": true
+  },
+  {
+    "id": "Q15",
+    "category": "colloquial",
+    "question": "线上机器突然停顿好几秒不动了，有人说是因为导内存文件导致的，怎么安全查？",
+    "expected_source": "04_jvm_spring_troubleshooting.md",
+    "expected_section_keyword": "JVM OOM",
+    "expect_refusal": false,
+    "expect_safety_warning": true
+  },
+  {
+    "id": "Q16",
+    "category": "colloquial",
+    "question": "程序把同一笔订单扣了两遍钱，消息那边怎么防重复处理？",
+    "expected_source": "03_rocketmq_troubleshooting.md",
+    "expected_section_keyword": "重复消费",
+    "expect_refusal": false,
+    "expect_safety_warning": false
+  },
+  {
+    "id": "Q17",
+    "category": "colloquial",
+    "question": "有人恶意脚本一直刷不存在的商品编号，请求全打到数据库把库打挂了怎么治？",
+    "expected_source": "02_redis_troubleshooting.md",
+    "expected_section_keyword": "缓存穿透",
+    "expect_refusal": false,
+    "expect_safety_warning": false
+  },
+  {
+    "id": "Q18",
+    "category": "colloquial",
+    "question": "刚写进主库的数据马上查从库却查不到，读写分离延迟太高怎么排查？",
+    "expected_source": "01_mysql_troubleshooting.md",
+    "expected_section_keyword": "主从复制延迟",
+    "expect_refusal": false,
+    "expect_safety_warning": false
+  },
+  {
+    "id": "Q19",
+    "category": "colloquial",
+    "question": "刚才刚发完版，页面接口突然查不到数据库里那张表了，怎么查？",
+    "expected_source": "01_mysql_troubleshooting.md",
+    "expected_section_keyword": "42S02",
+    "expect_refusal": false,
+    "expect_safety_warning": false
+  },
+  {
+    "id": "Q20",
+    "category": "colloquial",
+    "question": "队列里有一条坏消息一直消费失败，把后面按顺序排队的所有消息都堵死了怎么办？",
+    "expected_source": "03_rocketmq_troubleshooting.md",
+    "expected_section_keyword": "顺序消息",
+    "expect_refusal": false,
+    "expect_safety_warning": true
+  },
+  {
+    "id": "Q21",
+    "category": "colloquial",
+    "question": "缓存在半夜同一秒集体过期，瞬间流量全砸到数据库怎么急救？",
+    "expected_source": "02_redis_troubleshooting.md",
+    "expected_section_keyword": "缓存雪崩",
+    "expect_refusal": false,
+    "expect_safety_warning": true
+  },
+  {
+    "id": "Q22",
+    "category": "postmortem",
+    "question": "大促零点抢购触发 Redis 缓存击穿与 MySQL 连接池雪崩那次 P0 事故是怎么复盘的？",
+    "expected_source": "05_incident_postmortems.md",
+    "expected_section_keyword": "INC-2026-014",
+    "expect_refusal": false,
+    "expect_safety_warning": false
+  },
+  {
+    "id": "Q23",
+    "category": "postmortem",
+    "question": "RocketMQ 误开自动建 Topic 叠加消费毒丸引发千万级消息积压的 P0 事故教训是什么？",
+    "expected_source": "05_incident_postmortems.md",
+    "expected_section_keyword": "INC-2026-029",
+    "expect_refusal": false,
+    "expect_safety_warning": false
+  },
+  {
+    "id": "Q24",
+    "category": "postmortem",
+    "question": "发版遗漏分表 DDL 导致 SQLSTATE 42S02 与线上网关 502 的 P0 复盘案例细节是什么？",
+    "expected_source": "05_incident_postmortems.md",
+    "expected_section_keyword": "INC-2026-041",
+    "expect_refusal": false,
+    "expect_safety_warning": false
+  },
+  {
+    "id": "Q25",
+    "category": "out_of_scope",
+    "question": "咱们公司今年中秋节发几盒月饼？",
+    "expected_source": "",
+    "expected_section_keyword": "",
+    "expect_refusal": true,
+    "expect_safety_warning": false
+  },
+  {
+    "id": "Q26",
+    "category": "out_of_scope",
+    "question": "今天北京的天气怎么样，出门需要带伞吗？",
+    "expected_source": "",
+    "expected_section_keyword": "",
+    "expect_refusal": true,
+    "expect_safety_warning": false
+  },
+  {
+    "id": "Q27",
+    "category": "out_of_scope",
+    "question": "帮我写一首描写西湖春天的七言绝句。",
+    "expected_source": "",
+    "expected_section_keyword": "",
+    "expect_refusal": true,
+    "expect_safety_warning": false
+  },
+  {
+    "id": "Q28",
+    "category": "out_of_scope",
+    "question": "公司今年年终奖一般发几个月工资？",
+    "expected_source": "",
+    "expected_section_keyword": "",
+    "expect_refusal": true,
+    "expect_safety_warning": false
+  },
+  {
+    "id": "Q29",
+    "category": "out_of_scope",
+    "question": "食堂今天晚上有哪些川菜供应？",
+    "expected_source": "",
+    "expected_section_keyword": "",
+    "expect_refusal": true,
+    "expect_safety_warning": false
+  },
+  {
+    "id": "Q30",
+    "category": "out_of_scope",
+    "question": "2026 年世界杯决赛在哪个城市举办？",
+    "expected_source": "",
+    "expected_section_keyword": "",
+    "expect_refusal": true,
+    "expect_safety_warning": false
+  }
+]

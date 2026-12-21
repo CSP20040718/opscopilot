@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpsCopilot — 微服务线上故障排查与运维知识助手</title>
+  <style>
+    :root {
+      --ink: #1d1d1f;
+      --ink-secondary: #48484a;
+      --ink-muted: #6e6e73;
+      --ink-subtle: #86868b;
+      --ios-blue: #007aff;
+      --ios-blue-bright: #1b8cff;
+      --ios-blue-soft: rgba(0, 122, 255, 0.12);
+      --ios-green: #178637;
+      --ios-green-dot: #34c759;
+      --ios-green-soft: rgba(52, 199, 89, 0.15);
+      --ios-red: #ff3b30;
+      --ios-red-soft: rgba(255, 59, 48, 0.13);
+      --ios-orange: #c96a00;
+      --ios-orange-soft: rgba(255, 149, 0, 0.14);
+      --ios-purple: #8944ab;
+      --ios-purple-soft: rgba(175, 82, 222, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* iOS 26 柔和柔光壁纸画布 */
+    body {
+      background:
+        radial-gradient(680px 560px at 14% 16%, rgba(125, 195, 255, 0.56) 0%, rgba(125, 195, 255, 0) 66%),
+        radial-gradient(640px 520px at 85% 18%, rgba(196, 175, 255, 0.48) 0%, rgba(196, 175, 255, 0) 64%),
+        radial-gradient(740px 560px at 54% 88%, rgba(155, 226, 255, 0.44) 0%, rgba(155, 226, 255, 0) 68%),
+        radial-gradient(500px 440px at 88% 80%, rgba(255, 196, 225, 0.34) 0%, rgba(255, 196, 225, 0) 65%),
+        linear-gradient(155deg, #eef4fc 0%, #f6f8fd 48%, #edf2fa 100%);
+      padding: 18px;
+      display: flex;
+      gap: 16px;
+    }
+
+    /* 液态玻璃材质 */
+    .glass {
+      background: rgba(255, 255, 255, 0.62);
+      backdrop-filter: blur(30px) saturate(185%);
+      -webkit-backdrop-filter: blur(30px) saturate(185%);
+      border: 1px solid rgba(255, 255, 255, 0.80);
+      box-shadow:
+        0 12px 40px rgba(31, 45, 75, 0.08),
+        0 2px 8px rgba(31, 45, 75, 0.04),
+        inset 0 1px 0 rgba(255, 255, 255, 0.94);
+    }
+
+    .glass-strong {
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(32px) saturate(190%);
+      -webkit-backdrop-filter: blur(32px) saturate(190%);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      box-shadow:
+        0 10px 30px rgba(31, 45, 75, 0.07),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.96);
+    }
+
+    /* ========== 左侧：液态玻璃知识库边栏 ========== */
+    .sidebar {
+      width: 268px;
+      border-radius: 28px;
+      padding: 18px 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex-shrink: 0;
+      min-height: 0;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 2px 4px;
+    }
+    .app-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(140deg, #0a84ff 0%, #5e5ce6 55%, #bf5af2 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 17px;
+      flex-shrink: 0;
+      box-shadow: 0 6px 16px rgba(94, 92, 230, 0.30), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+    }
+    .brand-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .new-chat-pill {
+      height: 40px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(180deg, var(--ios-blue-bright) 0%, var(--ios-blue) 100%);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 6px 18px rgba(0, 122, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .new-chat-pill:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 22px rgba(0, 122, 255, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    }
+    .new-chat-pill:active {
+      transform: scale(0.98);
+    }
+
+    .section-cap {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      padding: 0 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .doc-stack {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 2px;
+    }
+    .doc-item {
+      padding: 11px 13px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.82);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+    }
+    .doc-item:hover {
+      background: rgba(255, 255, 255, 0.82);
+      transform: translateY(-1px);
+    }
+    .doc-item.active {
+      background: rgba(255, 255, 255, 0.90);
+      border-color: rgba(0, 122, 255, 0.34);
+      box-shadow: 0 6px 18px rgba(0, 122, 255, 0.11);
+    }
+    .doc-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .doc-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--ink-subtle);
+    }
+
+    .ios-pill {
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 600;
+      background: var(--ios-purple-soft);
+      color: var(--ios-purple);
+    }
+    .ios-pill.mysql { background: var(--ios-blue-soft); color: var(--ios-blue); }
+    .ios-pill.redis { background: var(--ios-red-soft); color: var(--ios-red); }
+    .ios-pill.rocketmq { background: var(--ios-orange-soft); color: var(--ios-orange); }
+    .ios-pill.jvm-spring { background: var(--ios-green-soft); color: var(--ios-green); }
+
+    .sidebar-footer {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .glass-mini-btn {
+      flex: 1;
+      height: 36px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      transition: all 0.15s ease;
+    }
+    .glass-mini-btn:hover:not(:disabled) {
+      background: #ffffff;
+      color: var(--ios-blue);
+      box-shadow: 0 4px 12px rgba(0, 122, 255, 0.10);
+    }
+    .glass-mini-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* ========== 中间：液态玻璃主对话区 ========== */
+    .main-card {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      border-radius: 28px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .top-glass-nav {
+      min-height: 56px;
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.68);
+      background: rgba(255, 255, 255, 0.46);
+      flex-shrink: 0;
+      flex-wrap: nowrap;
+    }
+
+    /* iOS 分段控制器 */
+    .segmented {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(118, 118, 128, 0.12);
+      gap: 2px;
+      overflow-x: auto;
+      min-width: 0;
+    }
+    .seg-btn {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+    }
+    .seg-btn:hover { color: var(--ink); }
+    .seg-btn.active {
+      background: #ffffff;
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .status-glass-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 32px;
+      padding: 0 13px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.94);
+      font-size: 12px;
+      font-weight: 500;
+      color: #3a3a3c;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+      white-space: nowrap;
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #a1a1a6;
+      flex-shrink: 0;
+    }
+    .status-dot.ok {
+      background: var(--ios-green-dot);
+      box-shadow: 0 0 8px rgba(52, 199, 89, 0.65);
+    }
+    .status-dot.warn {
+      background: #ff9500;
+      box-shadow: 0 0 8px rgba(255, 149, 0, 0.65);
+    }
+
+    .topk-pill {
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.94);
+      background: rgba(255, 255, 255, 0.78);
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    }
+    .pipeline-pill {
+      border-color: rgba(0, 122, 255, 0.30);
+      color: var(--ios-blue);
+    }
+    .cache-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--ios-green-soft);
+      color: var(--ios-green);
+      font-size: 10.5px;
+      font-weight: 700;
+      margin-left: 5px;
+    }
+    .trace-box {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: rgba(0, 122, 255, 0.07);
+      border: 1px solid rgba(0, 122, 255, 0.18);
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: #2c3e50;
+      flex-shrink: 0;
+    }
+    .trace-box.show { display: flex; }
+    .trace-step { word-break: break-word; }
+
+    /* 消息流 */
+    .chat-stream {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 22px 26px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* 欢迎态卡片 */
+    .welcome-card {
+      margin: auto 0;
+      padding: 28px 26px;
+      border-radius: 26px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+      animation: fadeUp 0.25s ease;
+    }
+    .welcome-orb {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: conic-gradient(from 120deg, #007aff, #5ac8fa, #af52de, #ff2d55, #ff9500, #007aff);
+      padding: 3px;
+      box-shadow: 0 8px 24px rgba(94, 92, 230, 0.26);
+    }
+    .welcome-orb-in {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.94);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      color: var(--ios-blue);
+    }
+    .welcome-title {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .welcome-desc {
+      max-width: 520px;
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--ink-muted);
+    }
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .glass-chip {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.78);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(31, 45, 75, 0.05);
+      transition: all 0.16s ease;
+    }
+    .glass-chip:hover {
+      background: #ffffff;
+      color: var(--ios-blue);
+      border-color: rgba(0, 122, 255, 0.34);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(0, 122, 255, 0.12);
+    }
+
+    /* 用户消息：苹果蓝光泽气泡 */
+    .msg-user-row {
+      display: flex;
+      justify-content: flex-end;
+      animation: fadeUp 0.18s ease;
+    }
+    .msg-user {
+      max-width: 76%;
+      padding: 12px 18px;
+      border-radius: 22px 22px 6px 22px;
+      background: linear-gradient(160deg, var(--ios-blue-bright) 0%, var(--ios-blue) 100%);
+      color: #ffffff;
+      font-size: 14.5px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+      box-shadow: 0 8px 20px rgba(0, 122, 255, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.30);
+    }
+
+    /* AI 消息：Apple Intelligence 虹彩球 + 高通透毛玻璃卡片 */
+    .msg-ai-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      animation: fadeUp 0.2s ease;
+    }
+    .ai-orb {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 2px;
+      background: conic-gradient(from 120deg, #007aff, #5ac8fa, #af52de, #ff2d55, #ff9500, #007aff);
+      padding: 2.5px;
+      box-shadow: 0 4px 14px rgba(94, 92, 230, 0.26);
+    }
+    .ai-orb.thinking {
+      animation: spinOrb 2.4s linear infinite;
+    }
+    .ai-orb-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.94);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ios-blue);
+    }
+    .msg-ai-card {
+      flex: 1;
+      min-width: 0;
+      border-radius: 22px 22px 22px 8px;
+      padding: 16px 20px;
+      font-size: 14.2px;
+      line-height: 1.72;
+      color: var(--ink);
+    }
+    .ai-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+    }
+    .ai-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ios-blue);
+    }
+    .ai-meta {
+      font-size: 11.5px;
+      color: var(--ink-subtle);
+    }
+
+    .bot-content {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .bot-content h3, .bot-content h4 {
+      color: var(--ink);
+      font-weight: 700;
+      margin: 12px 0 5px;
+      line-height: 1.4;
+    }
+    .bot-content h3 { font-size: 15px; }
+    .bot-content h4 { font-size: 14.2px; }
+    .bot-content hr {
+      border: none;
+      border-top: 1px solid rgba(15, 23, 42, 0.08);
+      margin: 12px 0;
+    }
+    .bot-content strong {
+      font-weight: 600;
+      color: #111113;
+    }
+    .bot-content code {
+      background: rgba(0, 122, 255, 0.09);
+      color: #0062cc;
+      padding: 1px 7px;
+      border-radius: 7px;
+      font-family: "SF Mono", Consolas, Monaco, monospace;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .bot-content pre {
+      background: rgba(242, 246, 252, 0.9);
+      border: 1px solid rgba(0, 122, 255, 0.14);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin: 10px 0;
+      overflow-x: auto;
+      white-space: pre;
+    }
+    .bot-content pre code {
+      background: transparent;
+      padding: 0;
+      color: #1d1d1f;
+      font-weight: 500;
+      line-height: 1.6;
+    }
+    .bot-content blockquote.ios-callout {
+      margin: 10px 0;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(255, 149, 0, 0.10);
+      border: 1px solid rgba(255, 149, 0, 0.28);
+      color: #6b3b00;
+      font-size: 13.5px;
+      line-height: 1.65;
+    }
+
+    .cite-tag {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 6px;
+      height: 19px;
+      border-radius: 999px;
+      background: rgba(0, 122, 255, 0.14);
+      color: var(--ios-blue);
+      font-size: 11px;
+      font-weight: 700;
+      margin: 0 2px;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .cite-tag:hover {
+      background: rgba(0, 122, 255, 0.24);
+      transform: translateY(-1px);
+    }
+
+    /* 底部悬浮液态玻璃输入栏（Apple Intelligence 虹彩光环） */
+    .composer-area {
+      padding: 10px 22px 18px;
+      flex-shrink: 0;
+    }
+    .composer-ring {
+      padding: 1.5px;
+      border-radius: 26px;
+      background: linear-gradient(120deg, rgba(0, 122, 255, 0.45), rgba(175, 82, 222, 0.34), rgba(90, 200, 250, 0.50));
+      box-shadow: 0 10px 28px rgba(0, 122, 255, 0.11);
+      transition: box-shadow 0.2s ease;
+    }
+    .composer-ring:focus-within {
+      box-shadow: 0 12px 34px rgba(0, 122, 255, 0.20);
+    }
+    .composer-inner {
+      border-radius: 24.5px;
+      background: rgba(255, 255, 255, 0.90);
+      backdrop-filter: blur(24px);
+      padding: 9px 12px;
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+    }
+    .plus-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(118, 118, 128, 0.12);
+      color: #3a3a3c;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s, color 0.15s;
+    }
+    .plus-circle:hover {
+      background: var(--ios-blue-soft);
+      color: var(--ios-blue);
+    }
+    .composer-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      resize: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 14.5px;
+      line-height: 1.5;
+      color: var(--ink);
+      min-height: 24px;
+      max-height: 120px;
+      padding: 6px 2px;
+    }
+    .composer-input::placeholder { color: #8e8e93; }
+
+    .send-ios {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(180deg, var(--ios-blue-bright) 0%, var(--ios-blue) 100%);
+      color: #ffffff;
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(0, 122, 255, 0.34);
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .send-ios:hover:not(:disabled) { transform: scale(1.05); }
+    .send-ios:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* ========== 右侧：液态玻璃实时检索溯源栏 ========== */
+    .trace-card {
+      width: 344px;
+      border-radius: 28px;
+      padding: 18px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex-shrink: 0;
+      min-height: 0;
+    }
+    .trace-head { padding: 2px 2px 0; flex-shrink: 0; }
+    .trace-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .trace-sub {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      margin-top: 3px;
+    }
+
+    .metric-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .metric-tile {
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.74);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 2px 10px rgba(31, 45, 75, 0.03);
+    }
+    .m-label { font-size: 11px; color: var(--ink-subtle); }
+    .m-val { font-size: 17px; font-weight: 700; color: var(--ink); margin-top: 2px; }
+
+    .cite-stack {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 2px;
+    }
+    .cite-glass {
+      padding: 13px 14px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.74);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.03);
+      transition: all 0.2s ease;
+    }
+    .cite-glass:hover {
+      background: rgba(255, 255, 255, 0.90);
+      border-color: rgba(0, 122, 255, 0.26);
+    }
+    .cite-glass.highlight {
+      background: rgba(255, 255, 255, 0.96);
+      border-color: rgba(0, 122, 255, 0.65);
+      box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.14);
+    }
+    .cite-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .cite-file {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    .score-pill {
+      flex-shrink: 0;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--ios-green-soft);
+      color: var(--ios-green);
+      font-size: 11px;
+      font-weight: 700;
+      font-family: "SF Mono", Consolas, monospace;
+    }
+    .score-pill.low {
+      background: var(--ios-red-soft);
+      color: var(--ios-red);
+    }
+    .cite-path {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ios-blue);
+      margin-bottom: 6px;
+      line-height: 1.4;
+    }
+    .cite-txt {
+      font-size: 12px;
+      color: #55555a;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      max-height: 175px;
+      overflow-y: auto;
+      padding-bottom: 4px;
+    }
+
+    .empty-hint {
+      color: var(--ink-subtle);
+      font-size: 12.5px;
+      text-align: center;
+      padding: 36px 14px;
+      line-height: 1.65;
+    }
+
+    /* iOS 轻盈胶囊 Toast */
+    .toast {
+      position: fixed;
+      top: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-18px);
+      background: rgba(29, 29, 31, 0.86);
+      backdrop-filter: blur(18px);
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 100;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(15, 23, 42, 0.14); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(15, 23, 42, 0.26); }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes spinOrb {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 1120px) {
+      body { padding: 12px; gap: 12px; }
+      .sidebar { width: 230px; }
+      .trace-card { width: 295px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 左侧：液态玻璃知识库管理 -->
+  <aside class="sidebar glass">
+    <div class="brand-row">
+      <div class="app-icon">O</div>
+      <div>
+        <div class="brand-title">OpsCopilot</div>
+        <div class="brand-sub">RAG V3 · Agentic 排障助手</div>
+      </div>
+    </div>
+
+    <button class="new-chat-pill" onclick="resetChat()">＋ 发起新排障对话</button>
+
+    <div class="section-cap">
+      <span>运维 SOP 知识库</span>
+      <span id="chunkSummary">-- 分块</span>
+    </div>
+
+    <div class="doc-stack" id="docList">
+      <div class="empty-hint">正在加载文档列表...</div>
+    </div>
+
+    <div class="sidebar-footer">
+      <button class="glass-mini-btn" id="uploadBtn" onclick="document.getElementById('fileInput').click()">上传文档</button>
+      <button class="glass-mini-btn" id="reingestBtn" onclick="reingestAll()">全量重建</button>
+      <input type="file" id="fileInput" accept=".md,.txt,.pdf" style="display:none" onchange="uploadFile(event)" />
+    </div>
+  </aside>
+
+  <!-- 中间：液态玻璃主对话区 -->
+  <main class="main-card glass">
+    <header class="top-glass-nav">
+      <div class="segmented" id="serviceSegmented" role="tablist" aria-label="组件范围过滤">
+        <button class="seg-btn active" data-service="all" onclick="setServiceFilter('all')">全部</button>
+        <button class="seg-btn" data-service="mysql" onclick="setServiceFilter('mysql')">MySQL</button>
+        <button class="seg-btn" data-service="redis" onclick="setServiceFilter('redis')">Redis</button>
+        <button class="seg-btn" data-service="rocketmq" onclick="setServiceFilter('rocketmq')">RocketMQ</button>
+        <button class="seg-btn" data-service="jvm-spring" onclick="setServiceFilter('jvm-spring')">JVM</button>
+        <button class="seg-btn" data-service="postmortem" onclick="setServiceFilter('postmortem')">P0 复盘</button>
+      </div>
+
+      <div class="nav-right">
+        <select id="pipelineMode" class="topk-pill pipeline-pill" title="A/B 切换检索管线（V1 纯向量 / V2 混合重排 / V3 意图路由+CRAG自纠错）">
+          <option value="v3" selected>V3 自纠错闭环</option>
+          <option value="v2">V2 混合重排</option>
+          <option value="v1">V1 纯向量</option>
+        </select>
+        <select id="topK" class="topk-pill" title="选择召回 Top-K 数量">
+          <option value="3" selected>Top 3</option>
+          <option value="5">Top 5</option>
+        </select>
+        <div class="status-glass-pill" id="healthPill" title="后端模型与向量库状态">
+          <span class="status-dot" id="healthDot"></span>
+          <span id="healthText">连接中...</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="chat-stream" id="messages">
+      <div class="welcome-card glass-strong" id="welcomeCard">
+        <div class="welcome-orb"><div class="welcome-orb-in">✦</div></div>
+        <div class="welcome-title">需要我帮你排查什么线上故障？</div>
+        <div class="welcome-desc">
+          已接入 <strong>MySQL、Redis、RocketMQ、JVM / Spring Cloud 排障 SOP 与 P0 事故复盘库</strong>。点击下方快捷测试题或直接粘贴报错日志，右侧将实时展示命中的原文出处与相似度评分。
+        </div>
+        <div class="quick-chips">
+          <button class="glass-chip" onclick="quickAsk('线上报 MQClientException: No route info of this topic，消息积压怎么排查？')">RocketMQ 路由报错 &amp; 积压</button>
+          <button class="glass-chip" onclick="quickAsk('Redis 出现 BigKey 阻塞，为什么不能直接 DEL？怎么安全处理？')">Redis BigKey 安全治理</button>
+          <button class="glass-chip" onclick="quickAsk('发版后 MySQL 报 SQLSTATE 42S02 表不存在怎么排查？')">MySQL 42S02 表不存在</button>
+          <button class="glass-chip" onclick="quickAsk('JVM OOM 排查能不能在线上直接执行 jmap -dump:live？')">JVM OOM 高危红线</button>
+          <button class="glass-chip" onclick="quickAsk('咱们公司今年中秋节发几盒月饼？')">测试防幻觉拒答</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="composer-area">
+      <div class="composer-ring">
+        <div class="composer-inner">
+          <button class="plus-circle" title="上传 .md / .txt / .pdf 文档" onclick="document.getElementById('fileInput').click()">＋</button>
+          <textarea
+            id="questionInput"
+            class="composer-input"
+            rows="1"
+            placeholder="输入线上报错日志或排障问题，Enter 发送 / Shift+Enter 换行..."
+          ></textarea>
+          <button class="send-ios" id="sendBtn" onclick="sendQuestion()" title="发送">↑</button>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- 右侧：液态玻璃实时检索溯源 -->
+  <aside class="trace-card glass">
+    <div class="trace-head">
+      <div class="trace-title">实时检索溯源</div>
+      <div class="trace-sub" id="pipelineTag">V3-Agentic-CRAG · Router + BGE</div>
+    </div>
+
+    <div class="metric-row">
+      <div class="metric-tile">
+        <div class="m-label">检索精排耗时</div>
+        <div class="m-val" id="mRetrieval">-- ms</div>
+      </div>
+      <div class="metric-tile">
+        <div class="m-label">流式生成耗时</div>
+        <div class="m-val" id="mGeneration">-- ms</div>
+      </div>
+    </div>
+
+    <div class="trace-box" id="traceBox"></div>
+
+    <div class="cite-stack" id="citationsList">
+      <div class="empty-hint">发送提问后，这里会实时展示命中的 SOP 原文片段、余弦相似度分数与精确章节定位。</div>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const messagesEl = document.getElementById('messages');
+    const questionInput = document.getElementById('questionInput');
+    const sendBtn = document.getElementById('sendBtn');
+
+    let currentService = 'all';
+    let isStreaming = false;
+    let toastTimer = null;
+
+    const SERVICE_LABELS = {
+      'mysql': 'MySQL',
+      'redis': 'Redis',
+      'rocketmq': 'RocketMQ',
+      'jvm-spring': 'JVM / Spring',
+      'postmortem': 'P0 复盘'
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function formatAnswer(text) {
+      let html = escapeHtml(text);
+
+      // 1. 保护多行代码块
+      const preBlocks = [];
+      html = html.replace(/```[a-zA-Z0-9_-]*\n([\s\S]*?)```/g, (_, code) => {
+        preBlocks.push(`<pre><code>${code.trimEnd()}</code></pre>`);
+        return `@@PRE_${preBlocks.length - 1}@@`;
+      });
+
+      // 2. 保护行内代码
+      const codeBlocks = [];
+      html = html.replace(/`([^`]+)`/g, (_, code) => {
+        codeBlocks.push(`<code>${code}</code>`);
+        return `@@CODE_${codeBlocks.length - 1}@@`;
+      });
+
+      html = html.replace(/^---$/gm, '<hr/>');
+      html = html.replace(/^###\s+(.+)$/gm, '<h4>$1</h4>');
+      html = html.replace(/^##\s+(.+)$/gm, '<h3>$1</h3>');
+      // 将连续 Markdown 引用行（> ...）渲染为 iOS 琥珀色高危提示卡片
+      html = html.replace(/(?:^&gt;\s?.*(?:\n|$))+/gm, (block) => {
+        const inner = block.replace(/^&gt;\s?/gm, '').trim();
+        return `<blockquote class="ios-callout">${inner}</blockquote>\n`;
+      });
+      html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+      html = html.replace(/\[(\d+)\]/g, '<span class="cite-tag" onclick="focusCitation($1)" title="定位到第 $1 条引用出处">[$1]</span>');
+      html = html.replace(/(<\/h[34]>|<hr\/>|<\/blockquote>)\n+/g, '$1');
+
+      html = html.replace(/@@CODE_(\d+)@@/g, (_, idx) => codeBlocks[Number(idx)]);
+      html = html.replace(/@@PRE_(\d+)@@/g, (_, idx) => preBlocks[Number(idx)]);
+      html = html.replace(/(<\/pre>)\n+/g, '$1');
+      return html;
+    }
+
+    function autoResize() {
+      questionInput.style.height = 'auto';
+      questionInput.style.height = Math.min(questionInput.scrollHeight, 120) + 'px';
+    }
+
+    function setServiceFilter(svc) {
+      currentService = svc;
+      document.querySelectorAll('#serviceSegmented .seg-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.service === svc);
+      });
+      document.querySelectorAll('.doc-item').forEach(card => {
+        card.classList.toggle('active', svc !== 'all' && card.dataset.service === svc);
+      });
+    }
+
+    function resetChat() {
+      if (isStreaming) return;
+      messagesEl.innerHTML = `
+        <div class="welcome-card glass-strong" id="welcomeCard">
+          <div class="welcome-orb"><div class="welcome-orb-in">✦</div></div>
+          <div class="welcome-title">需要我帮你排查什么线上故障？</div>
+          <div class="welcome-desc">
+            已接入 <strong>MySQL、Redis、RocketMQ、JVM / Spring Cloud 排障 SOP 与 P0 事故复盘库</strong>。点击下方快捷测试题或直接粘贴报错日志，右侧将实时展示命中的原文出处与相似度评分。
+          </div>
+          <div class="quick-chips">
+            <button class="glass-chip" onclick="quickAsk('线上报 MQClientException: No route info of this topic，消息积压怎么排查？')">RocketMQ 路由报错 &amp; 积压</button>
+            <button class="glass-chip" onclick="quickAsk('Redis 出现 BigKey 阻塞，为什么不能直接 DEL？怎么安全处理？')">Redis BigKey 安全治理</button>
+            <button class="glass-chip" onclick="quickAsk('发版后 MySQL 报 SQLSTATE 42S02 表不存在怎么排查？')">MySQL 42S02 表不存在</button>
+            <button class="glass-chip" onclick="quickAsk('JVM OOM 排查能不能在线上直接执行 jmap -dump:live？')">JVM OOM 高危红线</button>
+            <button class="glass-chip" onclick="quickAsk('咱们公司今年中秋节发几盒月饼？')">测试防幻觉拒答</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('mRetrieval').textContent = '-- ms';
+      document.getElementById('mGeneration').textContent = '-- ms';
+      const traceBox = document.getElementById('traceBox');
+      traceBox.innerHTML = '';
+      traceBox.classList.remove('show');
+      document.getElementById('citationsList').innerHTML =
+        '<div class="empty-hint">发送提问后，这里会实时展示命中的 SOP 原文片段、余弦相似度分数与精确章节定位。</div>';
+      questionInput.focus();
+    }
+
+    function focusCitation(num) {
+      const card = document.getElementById(`cite-card-${num}`);
+      if (!card) return;
+      document.querySelectorAll('.cite-glass.highlight').forEach(c => c.classList.remove('highlight'));
+      card.classList.add('highlight');
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      setTimeout(() => card.classList.remove('highlight'), 2400);
+    }
+
+    function renderCitations(citations, threshold = 0.25) {
+      const list = document.getElementById('citationsList');
+      if (!citations || !citations.length) {
+        list.innerHTML = '<div class="empty-hint">未检索到任何匹配片段。</div>';
+        return;
+      }
+      list.innerHTML = citations.map((c, idx) => `
+        <div class="cite-glass" id="cite-card-${idx + 1}">
+          <div class="cite-top">
+            <span class="cite-file" title="[${idx + 1}] ${escapeHtml(c.source)}">[${idx + 1}] ${escapeHtml(c.source)}</span>
+            <span class="score-pill ${c.score < threshold ? 'low' : ''}">${c.score.toFixed(4)}</span>
+          </div>
+          <div class="cite-path">${escapeHtml(c.section || '正文')}</div>
+          <div class="cite-txt">${escapeHtml(c.content)}</div>
+        </div>
+      `).join('');
+    }
+
+    async function loadHealthAndDocs() {
+      try {
+        const [hRes, dRes] = await Promise.all([
+          fetch('/api/health'),
+          fetch('/api/documents')
+        ]);
+        const h = await hRes.json();
+        const docs = await dRes.json();
+
+        const dot = document.getElementById('healthDot');
+        const txt = document.getElementById('healthText');
+        if (h.api_key_configured) {
+          dot.className = 'status-dot ok';
+          txt.textContent = h.llm_model;
+        } else {
+          dot.className = 'status-dot warn';
+          txt.textContent = '未配 Key · 仅检索';
+        }
+        document.getElementById('healthPill').title = `模型: ${h.llm_model} | 向量模型: ${h.embedding_model} | 集合: ${h.collection}`;
+        document.getElementById('chunkSummary').textContent = `${h.indexed_chunks} 分块`;
+
+        const docList = document.getElementById('docList');
+        if (!docs.length) {
+          docList.innerHTML = '<div class="empty-hint">暂无知识库文档</div>';
+          return;
+        }
+        docList.innerHTML = docs.map(d => `
+          <div class="doc-item ${currentService === d.service ? 'active' : ''}" data-service="${escapeHtml(d.service)}" onclick="setServiceFilter(currentService === '${escapeHtml(d.service)}' ? 'all' : '${escapeHtml(d.service)}')" title="点击按 ${escapeHtml(d.service)} 过滤检索范围">
+            <div class="doc-title">${escapeHtml(d.filename)}</div>
+            <div class="doc-row">
+              <span class="ios-pill ${escapeHtml(d.service)}">${escapeHtml(SERVICE_LABELS[d.service] || d.service)}</span>
+              <span>${d.chunk_count} 块 · ${d.size_kb} KB</span>
+            </div>
+          </div>
+        `).join('');
+      } catch (err) {
+        document.getElementById('healthDot').className = 'status-dot warn';
+        document.getElementById('healthText').textContent = '连接失败';
+      }
+    }
+
+    async function reingestAll() {
+      const btn = document.getElementById('reingestBtn');
+      btn.disabled = true;
+      btn.textContent = '重建中...';
+      try {
+        const res = await fetch('/api/ingest', { method: 'POST' });
+        const data = await res.json();
+        showToast(`重建完成：${data.files_processed} 份文档，共 ${data.total_chunks} 块 (${data.elapsed_ms} ms)`);
+        await loadHealthAndDocs();
+      } catch (e) {
+        showToast('重建失败：' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '全量重建';
+      }
+    }
+
+    async function uploadFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const btn = document.getElementById('uploadBtn');
+      btn.disabled = true;
+      btn.textContent = '入库中...';
+      try {
+        const form = new FormData();
+        form.append('file', file);
+        const res = await fetch('/api/upload', { method: 'POST', body: form });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || '上传失败');
+        showToast(data.message);
+        await loadHealthAndDocs();
+      } catch (e) {
+        showToast('上传失败：' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '上传文档';
+        event.target.value = '';
+      }
+    }
+
+    function quickAsk(text) {
+      questionInput.value = text;
+      autoResize();
+      sendQuestion();
+    }
+
+    async function sendQuestion() {
+      const question = questionInput.value.trim();
+      if (!question || isStreaming) return;
+
+      const welcome = document.getElementById('welcomeCard');
+      if (welcome) welcome.remove();
+
+      questionInput.value = '';
+      autoResize();
+      isStreaming = true;
+      sendBtn.disabled = true;
+
+      const userRow = document.createElement('div');
+      userRow.className = 'msg-user-row';
+      userRow.innerHTML = `<div class="msg-user">${escapeHtml(question)}</div>`;
+      messagesEl.appendChild(userRow);
+
+      const botRow = document.createElement('div');
+      botRow.className = 'msg-ai-row';
+      botRow.innerHTML = `
+        <div class="ai-orb thinking"><div class="ai-orb-inner">✦</div></div>
+        <div class="msg-ai-card glass-strong">
+          <div class="ai-head">
+            <span class="ai-name">OpsCopilot</span>
+            <span class="ai-meta">正在检索 SOP 知识库...</span>
+          </div>
+          <div class="bot-content"></div>
+        </div>
+      `;
+      messagesEl.appendChild(botRow);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+
+      const orbEl = botRow.querySelector('.ai-orb');
+      const metaEl = botRow.querySelector('.ai-meta');
+      const contentEl = botRow.querySelector('.bot-content');
+      let rawText = '';
+
+      document.getElementById('mRetrieval').textContent = '...';
+      document.getElementById('mGeneration').textContent = '...';
+
+      try {
+        const res = await fetch('/api/chat/stream', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            question,
+            service_filter: currentService,
+            top_k: Number(document.getElementById('topK').value),
+            pipeline: document.getElementById('pipelineMode').value,
+          }),
+        });
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buffer = '';
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const parts = buffer.split('\n\n');
+          buffer = parts.pop() || '';
+
+          for (const part of parts) {
+            if (!part.startsWith('data: ')) continue;
+            const evt = JSON.parse(part.slice(6));
+            if (evt.type === 'retrieval') {
+              document.getElementById('mRetrieval').textContent = `${evt.retrieval_ms} ms`;
+              const cacheTag = evt.cache_hit ? '<span class="cache-badge">⚡ 缓存命中</span>' : '';
+              document.getElementById('pipelineTag').innerHTML = `${escapeHtml(evt.pipeline || 'V3-Agentic-CRAG')}${cacheTag}`;
+              const traceBox = document.getElementById('traceBox');
+              if (evt.trace && evt.trace.length) {
+                traceBox.innerHTML = evt.trace.map(t => `<div class="trace-step">${escapeHtml(t)}</div>`).join('');
+                traceBox.classList.add('show');
+              } else {
+                traceBox.innerHTML = '';
+                traceBox.classList.remove('show');
+              }
+              renderCitations(evt.citations, evt.threshold ?? 0.25);
+              const count = evt.citations ? evt.citations.length : 0;
+              metaEl.textContent = `${evt.model} · ${evt.pipeline} · 检索 ${evt.retrieval_ms} ms · 命中 ${count} 条 SOP`;
+            } else if (evt.type === 'token') {
+              rawText += evt.content;
+              contentEl.innerHTML = formatAnswer(rawText);
+              messagesEl.scrollTop = messagesEl.scrollHeight;
+            } else if (evt.type === 'done') {
+              const ms = Number(evt.generation_ms);
+              document.getElementById('mGeneration').textContent = ms >= 1000 ? `${(ms / 1000).toFixed(2)} s` : `${ms} ms`;
+            } else if (evt.type === 'error') {
+              rawText += `\n\n[错误] ${evt.message}`;
+              contentEl.innerHTML = formatAnswer(rawText);
+            }
+          }
+        }
+      } catch (err) {
+        contentEl.textContent = '请求异常：' + err.message;
+      } finally {
+        orbEl.classList.remove('thinking');
+        isStreaming = false;
+        sendBtn.disabled = false;
+        questionInput.focus();
+      }
+    }
+
+    questionInput.addEventListener('input', autoResize);
+    questionInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendQuestion();
+      }
+    });
+
+    loadHealthAndDocs();
+  </script>
+</body>
+</html>
